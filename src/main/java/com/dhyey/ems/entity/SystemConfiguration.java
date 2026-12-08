@@ -1,4 +1,4 @@
-
+//System Configuration na DB mate
 package com.dhyey.ems.entity;
 
 import jakarta.persistence.*;

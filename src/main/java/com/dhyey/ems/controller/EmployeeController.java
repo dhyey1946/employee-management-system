@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,7 +27,6 @@ public class EmployeeController {
     }
 
     private boolean isSuperuser(Authentication authentication) {
-
         return authentication.getAuthorities()
                 .stream()
                 .anyMatch(a -> a.getAuthority()
@@ -34,27 +34,19 @@ public class EmployeeController {
     }
 
     @PostMapping
-    public ResponseEntity<?> register(
+    public ResponseEntity<EmployeeResponse> register(
             @Valid @RequestBody EmployeeRequest request,
             Authentication authentication
     ) {
 
-        try {
+        EmployeeResponse employee = employeeService.register(
+                request,
+                isSuperuser(authentication)
+        );
 
-            EmployeeResponse employee = employeeService.register(
-                    request,
-                    isSuperuser(authentication)
-            );
-
-            return ResponseEntity
-                    .status(HttpStatus.CREATED)
-                    .body(employee);
-
-        } catch (IllegalArgumentException ex) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", ex.getMessage()));
-        }
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(employee);
     }
 
     @GetMapping
@@ -64,7 +56,9 @@ public class EmployeeController {
     }
 
     @GetMapping("/{id}")
-    public EmployeeResponse getEmployee(@PathVariable Long id) {
+    public EmployeeResponse getEmployee(
+            @PathVariable Long id
+    ) {
 
         return employeeService.getEmployee(id);
     }
@@ -80,46 +74,33 @@ public class EmployeeController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateEmployee(
+    public ResponseEntity<EmployeeResponse> updateEmployee(
             @PathVariable Long id,
             @Valid @RequestBody EmployeeRequest request,
             Authentication authentication
     ) {
 
-        try {
+        EmployeeResponse updated = employeeService.update(
+                id,
+                request,
+                isSuperuser(authentication)
+        );
 
-            EmployeeResponse updated = employeeService.update(
-                    id,
-                    request,
-                    isSuperuser(authentication)
-            );
-
-            return ResponseEntity.ok(updated);
-
-        } catch (IllegalArgumentException ex) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", ex.getMessage()));
-        }
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteEmployee(
+    public ResponseEntity<Map<String, String>> deleteEmployee(
             @PathVariable Long id
     ) {
 
-        try {
+        employeeService.delete(id);
 
-            employeeService.delete(id);
-
-            return ResponseEntity.ok(
-                    Map.of("message", "Employee deleted successfully")
-            );
-
-        } catch (IllegalArgumentException ex) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", ex.getMessage()));
-        }
+        return ResponseEntity.ok(
+                Map.of(
+                        "message",
+                        "Employee deleted successfully"
+                )
+        );
     }
 }
