@@ -6,7 +6,7 @@ import com.dhyey.ems.repository.SystemConfigurationRepository;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
-
+//aa code e check kare je if repo exist karti hoy to singup karvanu, otherwise nai
 @Component
 public class SystemConfigurationInitializer
         implements CommandLineRunner {

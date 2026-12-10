@@ -8,7 +8,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import com.dhyey.ems.logging.RequestLoggingFilter;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 
@@ -23,13 +27,15 @@ public class SecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
     private final JwtAuthenticationFilter jwtFilter;
-
+    private final RequestLoggingFilter requestLoggingFilter;
     public SecurityConfig(
             UserDetailsServiceImpl userDetailsService,
-            JwtAuthenticationFilter jwtFilter
+            JwtAuthenticationFilter jwtFilter,
+            RequestLoggingFilter requestLoggingFilter
     ) {
         this.userDetailsService = userDetailsService;
         this.jwtFilter = jwtFilter;
+        this.requestLoggingFilter = requestLoggingFilter;
     }
 
     @Bean
@@ -84,6 +90,7 @@ public class SecurityConfig {
                         jwtFilter,
                         UsernamePasswordAuthenticationFilter.class
                 );
+        http.addFilterAfter(requestLoggingFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }
@@ -150,7 +157,22 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID")
                         .permitAll()
                 );
-
+        http.addFilterAfter(
+                requestLoggingFilter,
+                AnonymousAuthenticationFilter.class
+        );
         return http.build();
+    }
+    @Bean
+    public FilterRegistrationBean<RequestLoggingFilter>
+    requestLoggingFilterRegistration(RequestLoggingFilter filter) {
+
+        FilterRegistrationBean<RequestLoggingFilter> registration =
+                new FilterRegistrationBean<>();
+
+        registration.setFilter(filter);
+        registration.setEnabled(false);
+
+        return registration;
     }
 }

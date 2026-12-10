@@ -38,14 +38,14 @@ public class SetupController {
 
         return "setup";
     }
-
+//registration mate
     @PostMapping("/setup")
     public String createSuperuser(
             @RequestParam String username,
             @RequestParam String password,
             @RequestParam String confirmPassword,
             Model model) {
-
+//password and username check karva
         try {
 
             username = username.trim();

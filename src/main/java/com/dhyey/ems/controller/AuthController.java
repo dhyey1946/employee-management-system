@@ -24,7 +24,7 @@ public class AuthController {
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
-
+//POST Method thi login
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequest request
@@ -43,7 +43,7 @@ public class AuthController {
                     .body(Map.of("message", ex.getMessage()));
         }
     }
-
+//Fetching mate
     @GetMapping("/me")
     public ResponseEntity<?> currentUser(
             Authentication authentication
@@ -60,7 +60,7 @@ public class AuthController {
                 )
         );
     }
-
+//Post logout
     @PostMapping("/logout")
     public ResponseEntity<?> logout() {
 

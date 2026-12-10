@@ -3,6 +3,7 @@ package com.dhyey.ems.controller;
 
 import com.dhyey.ems.dto.EmployeeRequest;
 import com.dhyey.ems.dto.EmployeeResponse;
+import com.dhyey.ems.entity.Role;
 import com.dhyey.ems.service.EmployeeService;
 
 import jakarta.validation.Valid;
@@ -49,10 +50,32 @@ public class EmployeeController {
                 .body(employee);
     }
 
-    @GetMapping
-    public List<EmployeeResponse> getAllEmployees() {
+    // GET ALL EMPLOYEES + ADVANCED SEARCH
 
-        return employeeService.getAllEmployees();
+    @GetMapping
+    public List<EmployeeResponse> getAllEmployees(
+            @RequestParam(required = false) Long id,
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) String firstName,
+            @RequestParam(required = false) String lastName,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) Boolean enabled,
+            @RequestParam(required = false) String keyword
+    ) {
+
+        return employeeService.searchEmployees(
+                id,
+                username,
+                firstName,
+                lastName,
+                email,
+                phone,
+                role,
+                enabled,
+                keyword
+        );
     }
 
     @GetMapping("/{id}")

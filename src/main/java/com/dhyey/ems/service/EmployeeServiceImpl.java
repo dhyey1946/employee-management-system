@@ -13,11 +13,18 @@ import com.dhyey.ems.exception.EmployeeNotFoundException;
 
 import com.dhyey.ems.repository.EmployeeRepository;
 
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class EmployeeServiceImpl implements EmployeeService {
@@ -97,6 +104,141 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .stream()
                 .map(EmployeeResponse::from)
                 .toList();
+    }
+
+    // ADVANCED EMPLOYEE SEARCH
+
+    @Override
+    public List<EmployeeResponse> searchEmployees(
+            Long id,
+            String username,
+            String firstName,
+            String lastName,
+            String email,
+            String phone,
+            Role role,
+            Boolean enabled,
+            String keyword
+    ) {
+
+        Specification<Employee> specification = (root, query, cb) -> {
+
+            List<Predicate> predicates = new ArrayList<>();
+
+            // Exact employee ID filter
+            if (id != null) {
+                predicates.add(
+                        cb.equal(root.get("id"), id)
+                );
+            }
+
+            // Partial, case-insensitive text filters
+            addContainsFilter(
+                    predicates, root, cb, "username", username);
+
+            addContainsFilter(
+                    predicates, root, cb, "firstName", firstName);
+
+            addContainsFilter(
+                    predicates, root, cb, "lastName", lastName);
+
+            addContainsFilter(
+                    predicates, root, cb, "email", email);
+
+            addContainsFilter(
+                    predicates, root, cb, "phone", phone);
+
+            // Exact role filter
+            if (role != null) {
+                predicates.add(
+                        cb.equal(root.get("role"), role)
+                );
+            }
+
+            // Exact enabled/disabled filter
+            // Boolean false is also a valid filter.
+            if (enabled != null) {
+                predicates.add(
+                        cb.equal(root.get("enabled"), enabled)
+                );
+            }
+
+            // Search keyword across multiple text fields
+            String normalizedKeyword = normalize(keyword);
+
+            if (normalizedKeyword != null) {
+
+                String pattern = "%" + normalizedKeyword + "%";
+
+                predicates.add(
+                        cb.or(
+                                cb.like(
+                                        cb.lower(root.get("username")),
+                                        pattern
+                                ),
+                                cb.like(
+                                        cb.lower(root.get("firstName")),
+                                        pattern
+                                ),
+                                cb.like(
+                                        cb.lower(root.get("lastName")),
+                                        pattern
+                                ),
+                                cb.like(
+                                        cb.lower(root.get("email")),
+                                        pattern
+                                ),
+                                cb.like(
+                                        cb.lower(root.get("phone")),
+                                        pattern
+                                )
+                        )
+                );
+            }
+
+            // All supplied filters must match.
+            // If no filters are supplied, all employees are returned.
+            return cb.and(
+                    predicates.toArray(new Predicate[0])
+            );
+        };
+
+        return employeeRepository.findAll(specification)
+                .stream()
+                .map(EmployeeResponse::from)
+                .toList();
+    }
+
+    // Adds a partial text search condition.
+    private static void addContainsFilter(
+            List<Predicate> predicates,
+            Root<Employee> root,
+            CriteriaBuilder cb,
+            String field,
+            String value
+    ) {
+
+        String normalized = normalize(value);
+
+        if (normalized != null) {
+
+            predicates.add(
+                    cb.like(
+                            cb.lower(root.get(field)),
+                            "%" + normalized + "%"
+                    )
+            );
+        }
+    }
+
+    // Removes unnecessary spaces and makes searches case-insensitive.
+    private static String normalize(String value) {
+
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        return value.trim().toLowerCase(Locale.ROOT);
     }
 
     @Override

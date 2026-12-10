@@ -14,7 +14,7 @@ public class PortalController {
     public PortalController(SetupService setupService) {
         this.setupService = setupService;
     }
-
+//LOGIN Karvanu, and superuser ke employee na acc redirect karse
     @GetMapping("/login")
     public String login() {
 
